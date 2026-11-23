@@ -130,9 +130,11 @@ auto PassField(Priority<1>, TypeList<>, ServerContext& server_context, const Fn&
             // the request is not canceled currently because
             // cancel_monitor.m_canceled was checked above and this
             // code is running on the event loop thread.
-            std::tie(request_thread, inserted) = SetThread(
-                GuardedRef{thread_context.waiter->m_mutex, request_threads}, server.m_context.connection,
-                [&] { return Accessor::get(call_context.getParams()).getCallbackThread(); });
+            if (Accessor::get(call_context.getParams()).hasCallbackThread()) {
+                std::tie(request_thread, inserted) = SetThread(
+                    GuardedRef{thread_context.waiter->m_mutex, request_threads}, server.m_context.connection,
+                    [&] { return Accessor::get(call_context.getParams()).getCallbackThread(); });
+            }
             // Initialize the request's results struct here on the event loop
             // thread, so later getResults() calls on the execution thread
             // return the response capnp caches on first use instead of
